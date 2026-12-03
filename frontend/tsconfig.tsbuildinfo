@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/services/catalog.ts","./src/types/index.ts"],"version":"5.7.3"}
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/catalog/CategorySidebar.tsx","./src/components/catalog/LayerTable.tsx","./src/components/common/Header.tsx","./src/components/map/LayerDetailDrawer.tsx","./src/components/map/MapView.tsx","./src/services/catalog.ts","./src/types/index.ts"],"version":"5.7.3"}
