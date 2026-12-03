@@ -6,6 +6,11 @@
     <meta name="theme-color" content="#080d14" />
     <meta name="description" content="Explore India's public geospatial data layers with Layerloom." />
     <title>Layerloom | India Geospatial Data Explorer</title>
+    <!-- Preconnect to tile & basemap CDNs to reduce initial latency -->
+    <link rel="preconnect" href="https://huggingface.co" crossorigin />
+    <link rel="dns-prefetch" href="https://huggingface.co" />
+    <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />
+    <link rel="dns-prefetch" href="https://server.arcgisonline.com" />
     <!-- MapLibre GL CSS -->
     <link href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css" rel="stylesheet" />
   </head>

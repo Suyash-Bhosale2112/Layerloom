@@ -1,1 +1,5 @@
+<<<<<<< HEAD
 {"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/catalog/CategorySidebar.tsx","./src/components/catalog/LayerTable.tsx","./src/components/common/Header.tsx","./src/components/map/LayerDetailDrawer.tsx","./src/components/map/MapView.tsx","./src/services/catalog.ts","./src/types/index.ts"],"version":"5.7.3"}
+=======
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/catalog/categorysidebar.tsx","./src/components/catalog/layertable.tsx","./src/components/common/header.tsx","./src/components/common/trafficbadge.tsx","./src/components/map/layerdetaildrawer.tsx","./src/components/map/mapview.tsx","./src/services/catalog.ts","./src/types/index.ts"],"version":"5.7.3"}
+>>>>>>> aa3806a (updated security antiscrapping  & Real-Time Traffic & Visitor Counter)

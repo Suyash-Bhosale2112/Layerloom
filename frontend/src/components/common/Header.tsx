@@ -1,5 +1,6 @@
 import React from 'react';
 import { Compass, GitFork, Search } from 'lucide-react';
+import { TrafficBadge } from './TrafficBadge';
 
 interface HeaderProps {
   activeView: 'catalog' | 'map';
@@ -52,6 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
     )}
 
     <nav className="flex shrink-0 items-center gap-4 text-xs font-medium">
+      <TrafficBadge />
       <button
         type="button"
         onClick={onNavigateHome}
