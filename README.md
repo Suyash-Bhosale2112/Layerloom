@@ -46,14 +46,14 @@ status, see [Technical Documentation](docs/TECHNICAL_DOCUMENTATION.md).
 Treat planned features in the PRD and roadmap as plans, not proof that they
 have been implemented.
 
-## Technology
+## Technology & Framework
 
-| Area | Technology |
+| Area | Technology / Framework |
 | --- | --- |
 | User interface | React 19 and TypeScript |
-| Build and development server | Vite 6 |
+| Build & bundling | Vite 6 |
 | Interactive maps | MapLibre GL JS |
-| Vector tile access | PMTiles |
+| Vector tile streaming | PMTiles |
 | Styling | Tailwind CSS |
 | Icons | lucide-react |
 | Geospatial file inspection | Python 3.12 and GeoPandas |
@@ -61,8 +61,8 @@ have been implemented.
 
 The Python requirements also include PyArrow, DuckDB, Shapely, Fiona, PyProj,
 Requests, Pandas, OpenPyXL, and tqdm. The tracked Python utility currently
-uses GeoPandas; the other packages are not wired into an automated processing
-workflow.
+uses GeoPandas for read-only dataset inspection; the other packages are not
+wired into an automated processing workflow.
 
 ## Architecture overview
 
@@ -116,68 +116,6 @@ from Git; data directories in the repository are placeholders.
 │   ├── inspect_data.py         # Read-only geospatial file inspection
 │   └── install_node.py         # Optional Node.js installer utility
 └── requirements.txt            # Python geospatial/data dependencies
-```
-
-## Run the frontend locally
-
-Install Node.js 20, then run these commands from the repository root in
-PowerShell:
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Open the local URL printed by Vite. The Vite configuration uses port `3000`.
-
-To build and preview the production bundle:
-
-```powershell
-npm run build
-npm run preview
-```
-
-The build command runs the TypeScript project build followed by the Vite
-production build. To use a non-default PMTiles host during local development,
-set the environment variable before starting Vite:
-
-```powershell
-$env:VITE_PMTILES_BASE_URL = "https://your-public-pmtiles-host"
-npm run dev
-```
-
-Vite environment variables are embedded at build time. Configure the same
-variable in the build environment for production; changing it after the
-frontend has been built will not change the bundle.
-
-## Inspect a geospatial file
-
-The utility accepts a path to a GeoParquet file or another vector format
-supported by GeoPandas. It prints the file size, feature count, geometry types,
-CRS, bounds, attribute columns, and a small data preview. It reports whether
-the CRS is EPSG:4326, but does not reproject, validate, clean, convert, or
-publish the input.
-
-Install the Python dependencies in a virtual environment if needed:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Run the inspection from the repository root:
-
-```powershell
-python pipeline\inspect_data.py data\raw\your-file.geojson
-```
-
-If the project `Web_GIS` environment is already set up, you can invoke its
-interpreter directly instead:
-
-```powershell
-.\Web_GIS\Scripts\python.exe pipeline\inspect_data.py data\raw\your-file.geojson
 ```
 
 ## CI
