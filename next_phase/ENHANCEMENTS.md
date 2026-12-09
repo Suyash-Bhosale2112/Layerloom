@@ -1,58 +1,89 @@
-# Next Phase Enhancements (v2.0+)
+# Next Phase Enhancements (v2.0+) — India Geospatial Data Explorer (LayerLoom)
 
 Version 1.0 establishes the core **India Geospatial Data Explorer (LayerLoom)** with a React + Vite + MapLibre GL + PMTiles frontend and PMTiles layers hosted on Hugging Face.
 
-This document outlines the planned enhancements for **Phase 2 (v2.0)** and beyond as additional layers are extracted, converted to PMTiles, and uploaded to Hugging Face.
+This document outlines the updated, actionable roadmap for **Phase 2 (v2.0)** and beyond—covering **Overture Maps District Integration (Odisha / Anugul)**, **Satellite View Bug Fix**, **BharatAtlas-Inspired Animated UI/UX**, **Hover Attribute Tooltips**, and **Multi-Format Data Downloads**.
 
 ---
 
-## 1. Data & Layer Pipeline Enhancements
-- **Complete Layer Ingestion**: Finish extracting, cleaning, and converting remaining India geospatial datasets (administrative boundaries, roads, railways, rivers/waterbodies, land use, elevation/contours, census/demographics, POIs) into `.pmtiles` and uploading them to Hugging Face.
-- **Automated Admin Layer Pipeline (GitHub Actions)**:
-  - Admin uploads raw `.geojson`/`.gpkg`/`.shp`/`.pmtiles` files to a designated repo folder or release.
-  - GitHub Actions automatically runs `tippecanoe`, uploads the generated `.pmtiles` to Hugging Face Datasets, and updates `layers.json` without requiring a manual frontend redeploy.
-- **Automated Layer Registry (`layers.json`)**: Move hardcoded layer configs into a versioned JSON manifest (hosted in the repo or Hugging Face) so new PMTiles layers can be added without modifying frontend code.
-- **Tile & Attribute Optimization**:
-  - Use `tippecanoe` flags (`--drop-densest-as-needed`, `--coalesce-densest-as-needed`, `--simplification`) to keep zoom-level tile sizes fast.
-  - Strip unused attribute columns during conversion to minimize `.pmtiles` file size and browser memory usage.
+## 1. Critical Bug Fixes (Immediate Priority)
 
-## 2. Map & UI/UX Enhancements
-- **Layer Manager & Styling Controls**:
-  - Grouping/categorization of layers (e.g., *Administrative*, *Transport*, *Hydrology*, *Environment*).
-  - Per-layer opacity slider, color/theme customization, and drag-and-drop z-index reordering.
-  - Dynamic legend generation based on active layers.
-- **Interactive Feature Inspector**:
-  - Click or hover on any vector feature to view a clean, formatted popup or side-panel attribute table.
-  - Highlight selected features on the map.
-- **Search & Geocoding**:
-  - Search by State, District, Taluka/Tehsil, or City/Village name and smoothly fly-to (`map.flyTo`) the bounding box. and enableling downlaoding based by State, District, Taluka/Tehsil, or City/Village name and smoothly  (in fact we display two options at time of downlaoding complete download or filterwise download ) 
-  - Optional integration with free geocoding APIs (e.g., Nominatim / OpenStreetMap) or an indexed local/PMTiles search index.
+### 1.1 Fix Layers Not Rendering on Satellite View
+- **Root Cause**: In `frontend/src/components/map/MapView.tsx`, `changeBasemap('satellite')` calls `map.setStyle(SATELLITE_STYLE)` with an inline `StyleSpecification` object. Unlike `dark` and `positron` (which fetch remote style JSONs asynchronously), an inline style object can trigger `style.load` synchronously *before* `map.once('style.load', ...)` is registered—causing `synchronizeLayers()` to never run.
+- **Fix**:
+  - Register `map.once('style.load', ...)` **before** calling `map.setStyle(...)` (or use `styledata` / `idle` fallback with a style-version check).
+  - Ensure `SATELLITE_STYLE` includes a valid `glyphs` URL (e.g., Carto/MapLibre demo glyphs) so symbol/label layers don't fail silently.
+  - Re-verify that all active vector/PMTiles layers (`fill`, `line`, `circle`, `symbol`) render cleanly over Esri World Imagery with proper contrast/opacity.
+
+---
+
+## 2. Overture Maps Data Integration Pipeline (Odisha & Pan-India)
+
+We have extracted cleaned Overture Maps `.parquet` datasets per district (starting with `Anugul`: `address`, `building`, `division`, `infrastructure`, `land_use`, `place`, `segment`, `water`).
+
+### 2.1 Parquet → PMTiles & Multi-Format Export Pipeline
+Create a reproducible Python/CLI conversion script (`pipeline/overture_to_portal.py`) that processes each district's `.parquet` files:
+1. **GeoParquet → GeoJSON / FlatGeobuf**:
+   - Use `duckdb` (with `spatial` extension) or `geopandas` to read `.parquet` files, reproject/validate EPSG:4326, and strip heavy/unused nested columns while keeping key display attributes (`id`, `names.primary`, `categories.primary`, `class`, `subtype`, `height`, `num_floors`, etc.).
+2. **GeoJSON → PMTiles (via `tippecanoe`)**:
+   - **Buildings (`building.parquet`, ~58.5 MB)**: Use `--drop-densest-as-needed --extend-zooms-if-still-dropping -Z10 -z16` so tiles stay fast at district/city zoom levels.
+   - **Roads/Segments (`segment.parquet`, ~2.27 MB)**: Use `--coalesce-densest-as-needed -Z8 -z15`.
+   - **Places / POIs (`place.parquet`, ~317 KB)** & **Addresses (`address.parquet`)**: Point layers with clustering or density-based dropping (`-Z10 -z16`).
+   - **Water, Land Use, Infrastructure, Divisions**: Standard polygon/line tiling (`-Z6 -z14`).
+3. **Multi-Format Export Generation**:
+   - Keep the cleaned `.parquet` (GeoParquet) as the primary downloadable asset.
+   - Pre-generate or on-demand convert **GeoJSON**, **Shapefile (`.zip`)**, and **KML** exports (using `ogr2ogr` / `geopandas`) for smaller/medium layers, or serve filtered district/bbox exports via a lightweight backend/worker.
+4. **Hosting & Registry (`pmtilesCatalog.json` / `layers.json`)**:
+   - Upload generated `.pmtiles` and downloadable format bundles to Hugging Face Datasets.
+   - Organize under a structured **Overture Maps — Odisha (Anugul)** category in `pmtilesCatalog.json` with `downloadFormats` metadata (`geoparquet`, `geojson`, `shapefile`, `kml`).
+
+---
+
+## 3. BharatAtlas-Inspired UI/UX & Animations
+
+Redesign and polish the portal UI to match the clean, modern, high-contrast geospatial aesthetic of **BharatAtlas**:
+
+### 3.1 Visual & Layout Upgrades
+- **Floating Glassmorphic Panels**: Sleek translucent sidebars, top search bar, and floating basemap/tool pills with subtle backdrop blur (`backdrop-blur-md`) and crisp borders.
+- **Smooth Animations**:
+  - Framer Motion (or CSS keyframe/transition) animations for drawer open/close, layer card expand/collapse, modal transitions, and hover micro-interactions.
+  - Smooth `map.flyTo` / `fitBounds` transitions when selecting a district, layer, or search result.
+- **Categorized Layer Explorer**:
+  - Collapsible category groups (*Administrative*, *Overture Buildings & Places*, *Transport & Mobility*, *Hydrology & Water*, *Environment & Land Use*).
+  - Per-layer visibility toggle, opacity slider, color/style indicator, and active layer count badge.
+
+### 3.2 Hover Attribute Tooltip (Point & Feature Layers)
+- **Interactive Hover Preview**:
+  - On `mousemove` over any active point, line, or polygon feature (especially Overture `place`, `address`, `infrastructure`, and `building` layers), display a floating, animated **Hover Tooltip** near the cursor showing the primary name, category/class, and key attributes.
+  - Clicking a feature pins it to the **Feature Inspector Drawer** with full formatted attributes and a highlight state on the map.
+
+---
+
+## 4. Multi-Format Data Downloads (Complete & Filtered)
+
+Replace the current *"GeoParquet, GeoJSON, Shapefile and KML exports are not currently published for this layer"* placeholder with a full **Download Center** in `LayerDetailDrawer.tsx`:
+- **Format Selection**: Support **GeoParquet (`.parquet`)**, **GeoJSON (`.geojson`)**, **Shapefile (`.zip`)**, and **KML (`.kml`)**.
+- **Two Download Modes**:
+  1. **Complete Layer Download**: Direct download of the full published dataset from Hugging Face / CDN.
+  2. **Filtered Download**: Filter by **State / District / Taluka / Visible Map Extent (BBox)** before downloading (exporting visible/filtered features client-side as GeoJSON/CSV/KML for vector tiles, or via API for GeoParquet/Shapefile).
+
+---
+
+## 5. Search, Spatial Tools & Sharing
+
+- **Unified Search & Geocoding**:
+  - Search by State, District, Taluka/Tehsil, City/Village, or Overture Place name and smoothly `flyTo` its bounding box.
 - **Spatial & Measurement Tools**:
   - Distance and area measurement tool on the map.
-  - Bounding-box / coordinate readout (Lat, Lng, Zoom) in the status bar.
-  - Export current view as PNG or download visible/selected feature metadata as GeoJSON/CSV.
-
-## 3. Sharing, Performance & Reliability
+  - Live coordinate readout (`Lat`, `Lng`, `Zoom`) in the status bar.
+  - Export current map view as PNG.
 - **Shareable Permalinks (URL State)**:
-  - Sync map center (`lat`, `lng`), `zoom`, `bearing`, `pitch`, and active layer IDs to URL query parameters so users can share exact map views.
-- **Basemap Switcher**:
-  - Toggle between Light, Dark, Satellite, and Terrain basemaps.
-- **Error Handling & Loading States**:
-  - Graceful fallback UI if a Hugging Face PMTiles URL is temporarily slow or unreachable, plus per-layer loading indicators.
-- **Mobile & Responsive Layout**:
-  - Collapsible drawer/bottom-sheet for layer controls and feature details on mobile screens.
+  - Sync `lat`, `lng`, `zoom`, `basemap`, and `activeLayers` to URL query parameters.
 
-## 4. Security, Anti-Scraping & Traffic Scaling (Zero-Credit-Card Stack)
-- **Range-Only PMTiles Proxy (`/api/tiles/[layer]`)**:
-  - Keep `.pmtiles` hosted on Hugging Face Datasets (free, unlimited storage, no credit card).
-  - Proxy tile requests through a Vercel Serverless Function that **only allows HTTP `Range` requests** (blocking full-file bulk downloads), **hides raw Hugging Face URLs** from the client, and **enforces `Origin` / `Referer` checks** so only Layerloom can stream tiles.
-- **Edge Bot & Scraper Protection**:
-  - Maintain Vercel Edge Middleware (`middleware.ts`), `robots.txt`, and strict CSP/security headers (`vercel.json`) to block automated scrapers (`curl`, `wget`, `scrapy`, AI bots).
-- **Persistent Real-Time Traffic & Rate Limiting**:
-  - Connect `/api/stats` to **Upstash Redis** (free tier, no credit card) for accurate live visitor counts, total unique visitors, and per-IP rate limiting during LinkedIn traffic spikes.
+---
 
-## 5. Additional High-Impact Updates (v2.1+)
-- **Layer Comparison (Split-Screen Swipe)**: Side-by-side slider to compare two layers (e.g., 2011 vs. 2024 boundaries or land use vs. waterbodies).
-- **Multi-Layer Legend & Style Presets**: Auto-generated color legends and quick thematic presets (e.g., *Flood Risk*, *Transport Network*, *Admin Hierarchy*).
-- **Dataset Metadata & Citation Modal**: One-click copy for dataset attribution, source vintage, and citation for researchers/students.
-- **Keyboard Shortcuts & Quick Tour**: `?` shortcut modal and a 3-step onboarding tooltip for first-time visitors from LinkedIn.
+## 6. Security, Anti-Scraping & Traffic Scaling (Zero-Credit-Card Stack)
+
+- **Range-Only PMTiles Proxy (`/api/tiles/[layer]`)**: Proxy tile requests through Vercel Serverless Functions allowing only HTTP `Range` requests, hiding raw Hugging Face URLs, and enforcing `Origin`/`Referer` checks.
+- **Edge Bot & Scraper Protection**: Maintain `middleware.ts`, `robots.txt`, and strict CSP/security headers (`vercel.json`).
+- **Persistent Real-Time Traffic & Rate Limiting**: Connect `/api/stats` to **Upstash Redis** (free tier) for live visitor counts and per-IP rate limiting.

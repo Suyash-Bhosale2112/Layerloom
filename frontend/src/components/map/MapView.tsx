@@ -55,6 +55,7 @@ const BASEMAP_URLS = {
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
+  glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
   sources: {
     'esri-satellite': {
       type: 'raster',
@@ -124,6 +125,12 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
   const [layerQuery, setLayerQuery] = useState('');
   const [placeQuery, setPlaceQuery] = useState('');
   const [selectedFeature, setSelectedFeature] = useState<SelectedFeature | null>(null);
+  const [hoveredFeature, setHoveredFeature] = useState<{
+    x: number;
+    y: number;
+    layerName: string;
+    properties: Record<string, unknown>;
+  } | null>(null);
   const [mapError, setMapError] = useState('');
 
   activeLayersRef.current = activeLayers;
@@ -234,11 +241,20 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
       selectedFeatureRef.current = next;
       setSelectedFeature(next);
     };
-    const moveHandler = () => {
+    const moveHandler = (event: MapLayerMouseEvent) => {
       map.getCanvas().style.cursor = 'pointer';
+      const feature = event.features?.[0];
+      if (!feature) return;
+      setHoveredFeature({
+        x: event.point.x,
+        y: event.point.y,
+        layerName: item.name,
+        properties: (feature.properties || {}) as Record<string, unknown>
+      });
     };
     const leaveHandler = () => {
       map.getCanvas().style.cursor = '';
+      setHoveredFeature(null);
     };
 
     map.on('click', interactiveLayerId, clickHandler);
@@ -338,7 +354,7 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
     if (!map) return;
     selectedFeatureRef.current = null;
     setSelectedFeature(null);
-    map.setStyle(type === 'satellite' ? SATELLITE_STYLE : BASEMAP_URLS[type]);
+    setHoveredFeature(null);
     map.once('style.load', () => {
       layerRecordsRef.current.forEach((record) => {
         map.off('click', record.interactiveLayerId, record.clickHandler);
@@ -348,6 +364,7 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
       layerRecordsRef.current.clear();
       synchronizeLayers(map, activeLayersRef.current);
     });
+    map.setStyle(type === 'satellite' ? SATELLITE_STYLE : BASEMAP_URLS[type]);
   };
 
   const toggleLayer = (item: PMTileLayerItem) => {
@@ -595,6 +612,36 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
             <LocateFixed className="h-4 w-4" />
           </button>
         </div>
+
+        {hoveredFeature && !showLayerInfo && (
+          <div
+            role="tooltip"
+            style={{
+              left: Math.min(hoveredFeature.x + 14, (mapContainer.current?.clientWidth || 600) - 260),
+              top: Math.max(hoveredFeature.y - 12, 12)
+            }}
+            className="pointer-events-none absolute z-20 w-60 rounded-xl border border-white/15 bg-slate-950/90 p-2.5 text-[10px] text-slate-100 shadow-2xl backdrop-blur-md transition-opacity duration-150"
+          >
+            <div className="mb-1.5 flex items-center gap-1.5 border-b border-white/10 pb-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-cyan-300">
+              <Info className="h-3 w-3 shrink-0" />
+              <span className="truncate">{hoveredFeature.layerName}</span>
+            </div>
+            {Object.entries(hoveredFeature.properties).length ? (
+              <dl className="space-y-1">
+                {Object.entries(hoveredFeature.properties)
+                  .slice(0, 5)
+                  .map(([key, value]) => (
+                    <div key={key} className="flex items-baseline justify-between gap-2">
+                      <dt className="truncate text-slate-400">{key}</dt>
+                      <dd className="truncate font-medium text-slate-100">{String(value ?? '—')}</dd>
+                    </div>
+                  ))}
+              </dl>
+            ) : (
+              <p className="text-slate-400">No attributes available</p>
+            )}
+          </div>
+        )}
 
         {selectedFeature && !showLayerInfo && (
           <section className="feature-inspector absolute bottom-3 right-3 z-10 max-h-[45%] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-2xl border shadow-2xl md:bottom-4 md:right-4">
