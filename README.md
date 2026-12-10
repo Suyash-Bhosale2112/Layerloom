@@ -24,6 +24,8 @@ status, see [Technical Documentation](docs/TECHNICAL_DOCUMENTATION.md).
 - Toggle visible layers and adjust their opacity.
 - Search among features currently rendered in the map viewport and zoom to a
   matching feature.
+- Select from the bundled LGD state, district, and tehsil index; selected
+  boundaries are matched to PMTiles features by `OBJECTID`.
 - Click features to inspect their properties. Highlighting depends on the
   vector tile feature having an ID.
 - Open the hosted PMTiles source for a catalogue item.
@@ -85,7 +87,18 @@ cross-origin and byte-range requests needed for PMTiles streaming.
 The Vite configuration also provides a development-only `/pmtiles/` route for
 files in a local `PMTiles/` directory. It is not a production tile server.
 Large geospatial data files and the Python virtual environment are excluded
-from Git; data directories in the repository are placeholders.
+from Git. The supplied LGD boundary shapefiles generate the browser index at
+`frontend/public/data/india_lgd_index.json`.
+
+Regenerate the index from the repository root after replacing the source
+shapefiles:
+
+```powershell
+python pipeline\generate_india_lgd_index.py
+```
+
+The frontend fetches this local file for the boundary dropdowns; it does not
+call Overpass to populate districts or tehsils.
 
 ## Repository layout
 
@@ -95,6 +108,7 @@ from Git; data directories in the repository are placeholders.
 │   └── workflows/
 │       └── frontend-build.yml  # CI: clean install and production build
 ├── data/
+│   ├── boundaries/            # Local LGD source shapefiles (not checked in)
 │   ├── raw/                    # Placeholder for source datasets
 │   ├── processed/              # Placeholder for prepared datasets
 │   └── tiles/                  # Placeholder for generated tiles
@@ -104,6 +118,9 @@ from Git; data directories in the repository are placeholders.
 │   ├── TASKS.md                # Step-by-step roadmap
 │   └── TECHNICAL_DOCUMENTATION.md
 ├── frontend/
+│   ├── public/
+│   │   └── data/
+│   │       └── india_lgd_index.json
 │   ├── src/
 │   │   ├── components/         # Catalogue, map, and shared UI
 │   │   ├── services/           # Static catalogue and metadata
@@ -114,6 +131,7 @@ from Git; data directories in the repository are placeholders.
 │   └── vite.config.ts          # Vite config and dev-only PMTiles middleware
 ├── pipeline/
 │   ├── inspect_data.py         # Read-only geospatial file inspection
+│   ├── generate_india_lgd_index.py
 │   └── install_node.py         # Optional Node.js installer utility
 └── requirements.txt            # Python geospatial/data dependencies
 ```

@@ -3,8 +3,10 @@ import { Compass, GitFork, Search } from 'lucide-react';
 import { TrafficBadge } from './TrafficBadge';
 
 interface HeaderProps {
-  activeView: 'catalog' | 'map';
+  activeView: 'catalog' | 'map' | 'converter' | 'imagery';
   onNavigateHome: () => void;
+  onNavigateConverter: () => void;
+  onNavigateImagery: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
 }
@@ -12,6 +14,8 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeView,
   onNavigateHome,
+  onNavigateConverter,
+  onNavigateImagery,
   searchQuery,
   onSearchChange
 }) => (
@@ -57,9 +61,23 @@ export const Header: React.FC<HeaderProps> = ({
       <button
         type="button"
         onClick={onNavigateHome}
-        className={`nav-link ${activeView === 'catalog' ? 'active' : ''}`}
+        className={`nav-link ${activeView === 'catalog' || activeView === 'map' ? 'active' : ''}`}
       >
         Explore
+      </button>
+      <button
+        type="button"
+        onClick={onNavigateConverter}
+        className={`nav-link ${activeView === 'converter' ? 'active' : ''}`}
+      >
+        Converter
+      </button>
+      <button
+        type="button"
+        onClick={onNavigateImagery}
+        className={`nav-link ${activeView === 'imagery' ? 'active' : ''}`}
+      >
+        High-Res Imagery
       </button>
       <a
         href="https://github.com/Suyash-Bhosale2112/Layerloom"

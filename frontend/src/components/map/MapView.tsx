@@ -19,6 +19,8 @@ import {
 import { PMTileLayerItem } from '../../types';
 import { getPmtilesUrl } from '../../services/catalog';
 import { LayerDetailDrawer } from './LayerDetailDrawer';
+import { INDIA_BBOX, SelectedBoundary } from '../../services/indiaBoundaries';
+import { exportGeoJSONAsFormat, VectorFormat } from '../../services/vectorConverter';
 
 interface MapViewProps {
   layer: PMTileLayerItem;
@@ -132,8 +134,152 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
     properties: Record<string, unknown>;
   } | null>(null);
   const [mapError, setMapError] = useState('');
+  const [selectedBoundary, setSelectedBoundary] = useState<SelectedBoundary | null>(null);
+  const [clipToBoundary, setClipToBoundary] = useState(true);
 
   activeLayersRef.current = activeLayers;
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const bbox = selectedBoundary ? selectedBoundary.bbox : INDIA_BBOX;
+    map.fitBounds(
+      [
+        [bbox[0], bbox[1]],
+        [bbox[2], bbox[3]]
+      ],
+      { padding: 40, duration: 900 }
+    );
+
+    const sourceId = 'lgd-boundary-highlight-src';
+    const lineId = 'lgd-boundary-highlight-line';
+    const fillId = 'lgd-boundary-highlight-fill';
+
+    const updateHighlight = () => {
+      if (map.getLayer(lineId)) map.removeLayer(lineId);
+      if (map.getLayer(fillId)) map.removeLayer(fillId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+
+      if (
+        !selectedBoundary ||
+        !clipToBoundary ||
+        selectedBoundary.featureIds.length === 0
+      ) {
+        return;
+      }
+
+      const lgdLayer =
+        selectedBoundary.level === 'state'
+          ? allLayers.find((l) => l.id.includes('lgd_states'))
+          : selectedBoundary.level === 'district'
+            ? allLayers.find((l) => l.id === 'lgd_districts')
+            : allLayers.find((l) => l.id.includes('lgd_subdistricts'));
+
+      if (!lgdLayer) return;
+
+      map.addSource(sourceId, {
+        type: 'vector',
+        url: `pmtiles://${getPmtilesUrl(lgdLayer.fileName)}`
+      });
+
+      const filterExpr: maplibregl.FilterSpecification = [
+        'in',
+        ['get', 'OBJECTID'],
+        ['literal', selectedBoundary.featureIds]
+      ];
+
+      map.addLayer({
+        id: fillId,
+        type: 'fill',
+        source: sourceId,
+        'source-layer': lgdLayer.sourceLayer,
+        filter: filterExpr,
+        paint: { 'fill-color': '#22d3ee', 'fill-opacity': 0.12 }
+      });
+
+      map.addLayer({
+        id: lineId,
+        type: 'line',
+        source: sourceId,
+        'source-layer': lgdLayer.sourceLayer,
+        filter: filterExpr,
+        paint: {
+          'line-color': '#22d3ee',
+          'line-width': 2.5
+        }
+      });
+    };
+
+    if (map.isStyleLoaded()) {
+      updateHighlight();
+    } else {
+      map.once('style.load', updateHighlight);
+    }
+    return () => {
+      map.off('style.load', updateHighlight);
+    };
+  }, [allLayers, basemap, selectedBoundary, clipToBoundary]);
+
+  const handleExportFormat = (format: VectorFormat) => {
+    if (!selectedBoundary || selectedBoundary.level === 'state') return;
+    const map = mapRef.current;
+    const ids = layerIdsFor(layer.id);
+    const layerIds = [ids.fillId, ids.lineId, ids.pointId].filter((id) =>
+      map?.getLayer(id)
+    );
+
+    const rendered =
+      map && layerIds.length > 0
+        ? map.queryRenderedFeatures(undefined, { layers: layerIds })
+        : [];
+
+    const [minLng, minLat, maxLng, maxLat] = selectedBoundary.bbox;
+    const features =
+      rendered.length > 0
+        ? rendered.map((f) => ({
+            type: 'Feature' as const,
+            geometry: f.geometry as any,
+            properties: f.properties || {}
+          }))
+        : [
+            {
+              type: 'Feature' as const,
+              geometry: {
+                type: 'Polygon',
+                coordinates: [
+                  [
+                    [minLng, minLat],
+                    [maxLng, minLat],
+                    [maxLng, maxLat],
+                    [minLng, maxLat],
+                    [minLng, minLat]
+                  ]
+                ]
+              },
+              properties: {
+                layer: layer.name,
+                state: selectedBoundary.state,
+                district: selectedBoundary.district || '',
+                subDistrict: selectedBoundary.subDistrict || ''
+              }
+            }
+          ];
+
+    const regionSlug = (
+      selectedBoundary.subDistrict ||
+      selectedBoundary.district ||
+      selectedBoundary.state
+    )
+      .toLowerCase()
+      .replace(/\s+/g, '_');
+
+    exportGeoJSONAsFormat(
+      { type: 'FeatureCollection', features },
+      format,
+      `${layer.id}_${regionSlug}`
+    );
+  };
 
   const addLayer = (map: maplibregl.Map, activeLayer: ActiveLayer) => {
     const { layer: item, opacity } = activeLayer;
@@ -683,7 +829,15 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
 
         {showLayerInfo && (
           <div className="absolute inset-y-3 right-3 z-20 overflow-hidden rounded-2xl border shadow-2xl md:inset-y-4 md:right-4">
-            <LayerDetailDrawer layer={layer} onClose={() => setShowLayerInfo(false)} />
+            <LayerDetailDrawer
+              layer={layer}
+              onClose={() => setShowLayerInfo(false)}
+              selectedBoundary={selectedBoundary}
+              onSelectBoundary={setSelectedBoundary}
+              clipToBoundary={clipToBoundary}
+              onToggleClip={setClipToBoundary}
+              onExportFormat={handleExportFormat}
+            />
           </div>
         )}
 

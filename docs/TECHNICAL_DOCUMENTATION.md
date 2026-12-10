@@ -4,10 +4,10 @@
 
 **Layerloom is an implemented frontend prototype, not a complete production-ready
 geospatial data platform.** It has a React application, a 49-record layer
-catalogue, a MapLibre map view that reads PMTiles, and a Python utility for
-inspecting geospatial files. The frontend has a reproducible TypeScript/Vite
-production build and a CI build workflow. It does not yet include a spatial
-data-processing pipeline, server-side geographic filters, generated
+catalogue, a MapLibre map view that reads PMTiles, and Python utilities for
+inspecting geospatial files and generating a compact LGD boundary index. The
+frontend has a reproducible TypeScript/Vite production build and a CI build
+workflow. It does not include server-side geographic filters, generated
 GeoParquet/GeoJSON files, or a production deployment.
 
 ## 2. Purpose and scope
@@ -28,6 +28,7 @@ application.
 ```text
 .
 ├── data/
+│   ├── boundaries/          # Local LGD source shapefiles (not checked in)
 │   ├── raw/                  # Placeholder for source datasets
 │   ├── processed/            # Placeholder for prepared datasets
 │   └── tiles/                # Placeholder for generated tiles
@@ -38,6 +39,9 @@ application.
 │   ├── TECHNICAL_DOCUMENTATION.md
 │   └── ENHANCEMENTS_ROADMAP.md
 ├── frontend/
+│   ├── public/
+│   │   └── data/
+│   │       └── india_lgd_index.json # Browser index of LGD administrative boundaries
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── catalog/      # Category sidebar and layer table
@@ -51,13 +55,15 @@ application.
 │   └── vite.config.ts        # Vite configuration and dev-only PMTiles middleware
 ├── pipeline/
 │   ├── inspect_data.py       # Read-only geospatial file inspection utility
+│   ├── generate_india_lgd_index.py # Build the browser boundary index from LGD shapefiles
 │   └── install_node.py       # Optional Node.js installer utility
 └── requirements.txt          # Python geospatial/data dependencies
 ```
 
 `frontend/node_modules`, build output, the Python virtual environment, and
-large geospatial data files are not source modules. Data directories currently
-contain placeholders rather than a checked-in processing pipeline or datasets.
+large geospatial data files are not source modules. The LGD source shapefiles
+are local inputs excluded from Git; the index generator is a focused
+preprocessing step, not a general ETL or tile-generation pipeline.
 
 ## 4. Frameworks and libraries
 
@@ -99,6 +105,18 @@ PMTiles URLs only; non-PMTiles exports are not presented as available
 downloads. The default PMTiles base
 URL is a Hugging Face dataset URL; `VITE_PMTILES_BASE_URL` can override it at
 build time.
+
+The boundary selector fetches `frontend/public/data/india_lgd_index.json` once
+and uses its state/district/tehsil hierarchy for all three dropdowns.
+`pipeline/generate_india_lgd_index.py` rebuilds that file from the supplied
+shapefiles; it transforms their Web Mercator coordinates to WGS84 and stores
+compact extents plus source `OBJECTID` values. MapView filters the matching
+LGD PMTiles source layer by those object IDs, avoiding ambiguous name-only
+matches. Regenerate it from the repository root with:
+
+```powershell
+python pipeline\generate_india_lgd_index.py
+```
 
 The map uses CARTO's Dark Matter and Positron style URLs or a custom Esri World
 Imagery raster style. It can render several selected vector tile sources at
@@ -163,7 +181,7 @@ or publish the input.
 | Feature inspection | Click-to-select attributes; highlight depends on vector-tile feature IDs |
 | Layer management | Toggle multiple layers, set opacity, and view a style-based legend |
 | Downloads | Hosted PMTiles source link; other formats are clearly marked unavailable |
-| Python data workflow | Inspection utility only; no automated ETL or tile generation |
+| Python data workflow | Inspection utility and LGD boundary-index generator; no tile generation |
 | Persistence/backend | No application API, database, accounts, or server-side analysis |
 | Build/deployment | Production build passes; CI runs a clean npm install and build. Production deployment is not configured |
 

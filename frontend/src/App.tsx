@@ -9,9 +9,19 @@ import { PMTileLayerItem, LayerCategory } from './types';
 const MapView = lazy(() =>
   import('./components/map/MapView').then((module) => ({ default: module.MapView }))
 );
+const FormatConverterView = lazy(() =>
+  import('./components/converter/FormatConverterView').then((module) => ({
+    default: module.FormatConverterView
+  }))
+);
+const WaybackImageryView = lazy(() =>
+  import('./components/imagery/WaybackImageryView').then((module) => ({
+    default: module.WaybackImageryView
+  }))
+);
 
 export default function App() {
-  const [activeView, setActiveView] = useState<'catalog' | 'map'>('catalog');
+  const [activeView, setActiveView] = useState<'catalog' | 'map' | 'converter' | 'imagery'>('catalog');
   const [selectedCategory, setSelectedCategory] = useState<LayerCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeLayer, setActiveLayer] = useState<PMTileLayerItem>(
@@ -43,6 +53,8 @@ export default function App() {
       <Header
         activeView={activeView}
         onNavigateHome={() => setActiveView('catalog')}
+        onNavigateConverter={() => setActiveView('converter')}
+        onNavigateImagery={() => setActiveView('imagery')}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
@@ -63,6 +75,14 @@ export default function App() {
               totalCount={PMTILES_CATALOG.length}
             />
           </>
+        ) : activeView === 'converter' ? (
+          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading Format Converter...</div>}>
+            <FormatConverterView />
+          </Suspense>
+        ) : activeView === 'imagery' ? (
+          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading High-Res Imagery...</div>}>
+            <WaybackImageryView />
+          </Suspense>
         ) : (
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Preparing map...</div>}>
             <MapView
