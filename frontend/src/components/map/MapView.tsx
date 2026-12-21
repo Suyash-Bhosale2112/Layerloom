@@ -229,42 +229,98 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
       map?.getLayer(id)
     );
 
+    const [minLng, minLat, maxLng, maxLat] = selectedBoundary.bbox;
+
+    const pointInBbox = (lng: number, lat: number) =>
+      lng >= minLng && lng <= maxLng && lat >= minLat && lat <= maxLat;
+
+    const geometryIntersectsBbox = (geom: any): boolean => {
+      if (!geom || !geom.coordinates) return false;
+      const checkCoords = (coords: any): boolean => {
+        if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+          return pointInBbox(coords[0], coords[1]);
+        }
+        return Array.isArray(coords) && coords.some(checkCoords);
+      };
+      return checkCoords(geom.coordinates);
+    };
+
     const rendered =
       map && layerIds.length > 0
         ? map.queryRenderedFeatures(undefined, { layers: layerIds })
         : [];
 
-    const [minLng, minLat, maxLng, maxLat] = selectedBoundary.bbox;
-    const features =
-      rendered.length > 0
-        ? rendered.map((f) => ({
-            type: 'Feature' as const,
-            geometry: f.geometry as any,
-            properties: f.properties || {}
-          }))
-        : [
-            {
-              type: 'Feature' as const,
-              geometry: {
-                type: 'Polygon',
-                coordinates: [
-                  [
-                    [minLng, minLat],
-                    [maxLng, minLat],
-                    [maxLng, maxLat],
-                    [minLng, maxLat],
-                    [minLng, minLat]
-                  ]
-                ]
-              },
-              properties: {
-                layer: layer.name,
-                state: selectedBoundary.state,
-                district: selectedBoundary.district || '',
-                subDistrict: selectedBoundary.subDistrict || ''
-              }
-            }
-          ];
+    const sourceFeatures =
+      map && map.getSource(ids.sourceId)
+        ? map.querySourceFeatures(ids.sourceId, {
+            sourceLayer: layer.sourceLayer || undefined
+          })
+        : [];
+
+    const combined = [...rendered, ...sourceFeatures];
+    const seen = new Set<string>();
+    const filtered = combined
+      .filter((f) => f.geometry && geometryIntersectsBbox(f.geometry))
+      .filter((f) => {
+        const key = `${f.geometry.type}:${JSON.stringify(f.properties || {})}:${JSON.stringify(
+          (f.geometry as any).coordinates?.[0] ?? ''
+        )}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+    // Group tile-clipped polygon/line fragments that share identical properties
+    // so they export as unified MultiPolygon/MultiLineString features instead of square tile boxes
+    const grouped = new Map<string, { props: Record<string, any>; geoms: any[] }>();
+    for (const f of filtered) {
+      const propKey = JSON.stringify(f.properties || {});
+      if (!grouped.has(propKey)) {
+        grouped.set(propKey, { props: f.properties || {}, geoms: [] });
+      }
+      grouped.get(propKey)!.geoms.push(f.geometry);
+    }
+
+    const features = Array.from(grouped.values()).map(({ props, geoms }) => {
+      if (geoms.length === 1) {
+        return { type: 'Feature' as const, geometry: geoms[0], properties: props };
+      }
+      const firstType = geoms[0].type;
+      if (firstType === 'Polygon' || firstType === 'MultiPolygon') {
+        const allPolys: any[] = [];
+        for (const g of geoms) {
+          if (g.type === 'Polygon') allPolys.push(g.coordinates);
+          else if (g.type === 'MultiPolygon') allPolys.push(...g.coordinates);
+        }
+        return {
+          type: 'Feature' as const,
+          geometry: { type: 'MultiPolygon', coordinates: allPolys },
+          properties: props
+        };
+      }
+      if (firstType === 'LineString' || firstType === 'MultiLineString') {
+        const allLines: any[] = [];
+        for (const g of geoms) {
+          if (g.type === 'LineString') allLines.push(g.coordinates);
+          else if (g.type === 'MultiLineString') allLines.push(...g.coordinates);
+        }
+        return {
+          type: 'Feature' as const,
+          geometry: { type: 'MultiLineString', coordinates: allLines },
+          properties: props
+        };
+      }
+      return { type: 'Feature' as const, geometry: geoms[0], properties: props };
+    });
+
+    if (features.length === 0) {
+      window.alert(
+        `No features from "${layer.name}" were found inside ${
+          selectedBoundary.subDistrict || selectedBoundary.district
+        }. Try zooming into the region so tiles finish loading, then export again.`
+      );
+      return;
+    }
 
     const regionSlug = (
       selectedBoundary.subDistrict ||

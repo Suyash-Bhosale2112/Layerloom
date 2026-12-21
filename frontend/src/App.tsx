@@ -19,9 +19,21 @@ const WaybackImageryView = lazy(() =>
     default: module.WaybackImageryView
   }))
 );
+const ContributeLayerView = lazy(() =>
+  import('./components/contribute/ContributeLayerView').then((module) => ({
+    default: module.ContributeLayerView
+  }))
+);
+const TransitStackView = lazy(() =>
+  import('./components/transit/TransitStackView').then((module) => ({
+    default: module.TransitStackView
+  }))
+);
 
 export default function App() {
-  const [activeView, setActiveView] = useState<'catalog' | 'map' | 'converter' | 'imagery'>('catalog');
+  const [activeView, setActiveView] = useState<
+    'catalog' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit'
+  >('catalog');
   const [selectedCategory, setSelectedCategory] = useState<LayerCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeLayer, setActiveLayer] = useState<PMTileLayerItem>(
@@ -55,6 +67,8 @@ export default function App() {
         onNavigateHome={() => setActiveView('catalog')}
         onNavigateConverter={() => setActiveView('converter')}
         onNavigateImagery={() => setActiveView('imagery')}
+        onNavigateContribute={() => setActiveView('contribute')}
+        onNavigateTransit={() => setActiveView('transit')}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
@@ -82,6 +96,14 @@ export default function App() {
         ) : activeView === 'imagery' ? (
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading High-Res Imagery...</div>}>
             <WaybackImageryView />
+          </Suspense>
+        ) : activeView === 'contribute' ? (
+          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading Contribution Portal...</div>}>
+            <ContributeLayerView />
+          </Suspense>
+        ) : activeView === 'transit' ? (
+          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading Transit Stack...</div>}>
+            <TransitStackView />
           </Suspense>
         ) : (
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Preparing map...</div>}>

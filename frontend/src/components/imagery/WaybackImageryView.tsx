@@ -68,17 +68,29 @@ export const WaybackImageryView: React.FC = () => {
   const buildWaybackStyle = (releaseId: string): maplibregl.StyleSpecification => ({
     version: 8,
     sources: {
+      'esri-base': {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+        ],
+        tileSize: 256,
+        maxzoom: 18,
+        attribution: 'Esri World Imagery'
+      },
       wayback: {
         type: 'raster',
         tiles: [
           `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${releaseId}/{z}/{y}/{x}`
         ],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 18,
         attribution: 'Esri World Imagery Wayback'
       }
     },
-    layers: [{ id: 'wayback-layer', type: 'raster', source: 'wayback' }]
+    layers: [
+      { id: 'esri-base-layer', type: 'raster', source: 'esri-base' },
+      { id: 'wayback-layer', type: 'raster', source: 'wayback' }
+    ]
   });
 
   useEffect(() => {
@@ -151,14 +163,35 @@ export const WaybackImageryView: React.FC = () => {
     setIsSearching(true);
     setSearchError('');
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&q=${encodeURIComponent(q)}`
-      );
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        const { lon, lat } = data[0];
+      let found: [number, number] | null = null;
+      try {
+        const photonRes = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(`${q}, India`)}&limit=1`
+        );
+        if (photonRes.ok) {
+          const photonData = await photonRes.json();
+          const coords = photonData?.features?.[0]?.geometry?.coordinates;
+          if (Array.isArray(coords) && coords.length >= 2) {
+            found = [Number(coords[0]), Number(coords[1])];
+          }
+        }
+      } catch {
+        // Fallback to Nominatim below
+      }
+
+      if (!found) {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&q=${encodeURIComponent(q)}`
+        );
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          found = [Number(data[0].lon), Number(data[0].lat)];
+        }
+      }
+
+      if (found) {
         mapRef.current?.flyTo({
-          center: [Number(lon), Number(lat)],
+          center: found,
           zoom: 14.5,
           duration: 1000
         });

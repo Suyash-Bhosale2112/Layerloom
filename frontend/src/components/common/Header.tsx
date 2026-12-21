@@ -1,12 +1,14 @@
 import React from 'react';
-import { Compass, GitFork, Search } from 'lucide-react';
+import { Compass, Search, UploadCloud, TrainFront } from 'lucide-react';
 import { TrafficBadge } from './TrafficBadge';
 
 interface HeaderProps {
-  activeView: 'catalog' | 'map' | 'converter' | 'imagery';
+  activeView: 'catalog' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit';
   onNavigateHome: () => void;
   onNavigateConverter: () => void;
   onNavigateImagery: () => void;
+  onNavigateContribute: () => void;
+  onNavigateTransit: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
 }
@@ -16,6 +18,8 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateHome,
   onNavigateConverter,
   onNavigateImagery,
+  onNavigateContribute,
+  onNavigateTransit,
   searchQuery,
   onSearchChange
 }) => (
@@ -32,12 +36,9 @@ export const Header: React.FC<HeaderProps> = ({
       <span className="min-w-0">
         <span className="flex items-center gap-2">
           <span className="text-[17px] font-bold tracking-tight text-white">Layerloom</span>
-          <span className="brand-tag hidden rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] sm:inline-flex">
-            India GIS
-          </span>
         </span>
-        <span className="block truncate text-[11px] text-slate-400">
-          India&apos;s open geospatial data explorer
+        <span className="block truncate text-[11px] text-zinc-400">
+          Open geospatial data explorer
         </span>
       </span>
     </button>
@@ -56,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
       </label>
     )}
 
-    <nav className="flex shrink-0 items-center gap-4 text-xs font-medium">
+    <nav className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-1 text-xs font-medium">
       <TrafficBadge />
       <button
         type="button"
@@ -79,16 +80,22 @@ export const Header: React.FC<HeaderProps> = ({
       >
         High-Res Imagery
       </button>
-      <a
-        href="https://github.com/Suyash-Bhosale2112/Layerloom"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Layerloom on GitHub"
-        className="nav-github flex items-center gap-1.5"
+      <button
+        type="button"
+        onClick={onNavigateContribute}
+        className={`nav-link flex items-center gap-1.5 ${activeView === 'contribute' ? 'active' : ''}`}
       >
-        <GitFork className="h-4 w-4" />
-        <span className="hidden sm:inline">GitHub</span>
-      </a>
+        <UploadCloud className="h-3.5 w-3.5" />
+        <span>Contribute</span>
+      </button>
+      <button
+        type="button"
+        onClick={onNavigateTransit}
+        className={`nav-link flex items-center gap-1.5 ${activeView === 'transit' ? 'active' : ''}`}
+      >
+        <TrainFront className="h-3.5 w-3.5" />
+        <span>Transit Stack</span>
+      </button>
     </nav>
   </header>
 );

@@ -1,5 +1,18 @@
 [
   {
+    "id": "slusi_shc_9a1d0fb6",
+    "name": "SLUSI Soil Health Card (SHC)",
+    "category": "Agriculture & land use",
+    "folderCategory": "Agriculture",
+    "fileName": "SLUSI_SHC.9a1d0fb6.pmtiles",
+    "relativePath": "Agriculture/SLUSI_SHC.9a1d0fb6.pmtiles",
+    "sourceLayer": "slusi_shc",
+    "sizeMB": 12.4,
+    "description": "Soil & Land Use Survey of India (SLUSI) Soil Health Card spatial dataset.",
+    "fields": ["state", "district", "block", "village", "soil_type", "ph", "oc", "n", "p", "k"],
+    "attribution": "SLUSI / Department of Agriculture & Farmers Welfare"
+  },
+  {
     "id": "agro_climatic_zones",
     "name": "Agro Climatic Zones",
     "category": "Agriculture & land use",

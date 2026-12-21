@@ -508,3 +508,72 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* === Obsidian Charcoal & Emerald Theme & Smooth Animations === */
+body {
+  background: radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.08), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.06), transparent 45%),
+    #09090b !important;
+}
+
+.app-header {
+  background: rgba(12, 12, 15, 0.85) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+}
+
+.brand-mark {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%) !important;
+  color: #052e16 !important;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.brand-lockup:hover .brand-mark {
+  transform: scale(1.06) rotate(-4deg);
+}
+
+.nav-link {
+  position: relative;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: #a1a1aa;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fafafa;
+  transform: translateY(-1px);
+}
+
+.nav-link.active {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.15);
+}
+
+tbody tr {
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}

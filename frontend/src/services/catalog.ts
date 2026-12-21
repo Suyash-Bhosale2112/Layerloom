@@ -3,6 +3,14 @@ import rawCatalog from './pmtilesCatalog.json';
 
 // Curated layer specifics mapping vintage, feature counts, and geometry types
 const LAYER_ENRICHMENTS: Record<string, Partial<PMTileLayerItem>> = {
+  slusi_shc_9a1d0fb6: {
+    vintage: '2024',
+    attribution: 'SLUSI / Dept. of Agriculture & Farmers Welfare',
+    featureCount: 'Pan-India SHC grid',
+    geometryType: 'MultiPolygon',
+    description:
+      'Soil & Land Use Survey of India (SLUSI) Soil Health Card (SHC) dataset hosted on Hugging Face.'
+  },
   lgd_states: {
     vintage: '2024',
     attribution: 'Survey of India / LGD',
