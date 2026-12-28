@@ -21,7 +21,7 @@ BHARATLAS_API_URL = "https://bharatlas.com/api/v1/layers"
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT_DIR / "frontend" / "src" / "services" / "pmtilesCatalog.json"
 DOWNLOAD_DIR = ROOT_DIR / "PMTiles" / "bharatlas"
-DEFAULT_HF_REPO = os.environ.get("HF_REPO_ID", "Suyash101/Layerloom-PMTiles")
+DEFAULT_HF_REPO = os.environ.get("HF_REPO_ID", "suyashbhosale/PMTiles")
 
 CATEGORY_MAP = {
     "boundaries": ("Administrative & boundaries", "Admin"),

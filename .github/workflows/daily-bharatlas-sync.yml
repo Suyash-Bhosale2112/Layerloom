@@ -33,7 +33,7 @@ jobs:
       - name: Run Bharat Atlas PMTiles sync pipeline
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_REPO_ID: ${{ vars.HF_REPO_ID || 'Suyash101/Layerloom-PMTiles' }}
+          HF_REPO_ID: ${{ vars.HF_REPO_ID || 'suyashbhosale/PMTiles' }}
         run: |
           if [ -z "$HF_TOKEN" ]; then
             echo "::error::HF_TOKEN secret is not set. Add HF_TOKEN in Settings > Secrets and variables > Actions."
