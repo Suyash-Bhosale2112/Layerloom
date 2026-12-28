@@ -171,6 +171,8 @@ def main() -> None:
     if added_count > 0:
         CATALOG_PATH.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"Updated {CATALOG_PATH} with {added_count} new layers.")
+    elif missing:
+        raise SystemExit("ERROR: All attempted layer syncs failed. Check the [WARN] messages above (e.g., HF_REPO_ID or token permissions).")
     else:
         print("No new layers were added.")
 
