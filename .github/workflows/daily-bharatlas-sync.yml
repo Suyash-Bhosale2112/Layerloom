@@ -35,6 +35,10 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_REPO_ID: ${{ vars.HF_REPO_ID || 'Suyash101/Layerloom-PMTiles' }}
         run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::HF_TOKEN secret is not set. Add HF_TOKEN in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
           python pipeline/sync_bharatlas_pmtiles.py --limit "${{ github.event.inputs.limit || '0' }}"
 
       - name: Commit updated catalog if changed

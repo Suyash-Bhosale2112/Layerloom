@@ -136,7 +136,10 @@ def main() -> None:
         return
 
     api = HfApi(token=hf_token)
-    api.create_repo(repo_id=args.repo_id, repo_type="dataset", exist_ok=True)
+    try:
+        api.create_repo(repo_id=args.repo_id, repo_type="dataset", exist_ok=True)
+    except Exception as exc:
+        print(f"  [INFO] Skipping create_repo ({exc}); assuming repo {args.repo_id} already exists.")
 
     added_count = 0
     for idx, layer in enumerate(missing, start=1):
