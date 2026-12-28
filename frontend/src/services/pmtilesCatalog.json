@@ -9,7 +9,18 @@
     "sourceLayer": "slusi_shc",
     "sizeMB": 12.4,
     "description": "Soil & Land Use Survey of India (SLUSI) Soil Health Card spatial dataset.",
-    "fields": ["state", "district", "block", "village", "soil_type", "ph", "oc", "n", "p", "k"],
+    "fields": [
+      "state",
+      "district",
+      "block",
+      "village",
+      "soil_type",
+      "ph",
+      "oc",
+      "n",
+      "p",
+      "k"
+    ],
     "attribution": "SLUSI / Department of Agriculture & Farmers Welfare"
   },
   {
@@ -1550,5 +1561,21 @@
       "state"
     ],
     "attribution": "MoHUA"
+  },
+  {
+    "id": "soi_states",
+    "name": "Soi States",
+    "category": "Administrative & boundaries",
+    "folderCategory": "Admin",
+    "fileName": "SOI_States.pmtiles",
+    "relativePath": "Admin/SOI_States.pmtiles",
+    "sourceLayer": "soi_states",
+    "sizeMB": 4.6,
+    "description": "Survey of India derivative.",
+    "fields": [],
+    "attribution": "Survey of India / yashveeeeeeer/india-geodata",
+    "source": "bharatlas",
+    "licence": "CC0-1.0 / CC-BY-4.0",
+    "rows": 40
   }
 ]
