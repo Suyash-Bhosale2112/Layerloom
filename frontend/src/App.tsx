@@ -29,10 +29,15 @@ const TransitStackView = lazy(() =>
     default: module.TransitStackView
   }))
 );
+const LayersSectionView = lazy(() =>
+  import('./components/layers/LayersSectionView').then((module) => ({
+    default: module.LayersSectionView
+  }))
+);
 
 export default function App() {
   const [activeView, setActiveView] = useState<
-    'catalog' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit'
+    'catalog' | 'layers' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit'
   >('catalog');
   const [selectedCategory, setSelectedCategory] = useState<LayerCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -65,6 +70,7 @@ export default function App() {
       <Header
         activeView={activeView}
         onNavigateHome={() => setActiveView('catalog')}
+        onNavigateLayers={() => setActiveView('layers')}
         onNavigateConverter={() => setActiveView('converter')}
         onNavigateImagery={() => setActiveView('imagery')}
         onNavigateContribute={() => setActiveView('contribute')}
@@ -89,6 +95,15 @@ export default function App() {
               totalCount={PMTILES_CATALOG.length}
             />
           </>
+        ) : activeView === 'layers' ? (
+          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading Layers Directory...</div>}>
+            <LayersSectionView
+              layers={PMTILES_CATALOG}
+              categories={CATEGORIES.map((c) => c.id)}
+              activeLayerId={activeLayer.id}
+              onSelectLayer={handleSelectLayer}
+            />
+          </Suspense>
         ) : activeView === 'converter' ? (
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading Format Converter...</div>}>
             <FormatConverterView />

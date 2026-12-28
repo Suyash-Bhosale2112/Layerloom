@@ -1,0 +1,50 @@
+name: Daily Bharat Atlas PMTiles Sync
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # Runs daily at 02:00 UTC (07:30 IST)
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max new layers to sync (0 = all)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: write
+
+jobs:
+  sync-bharatlas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests huggingface_hub
+
+      - name: Run Bharat Atlas PMTiles sync pipeline
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO_ID: ${{ vars.HF_REPO_ID || 'Suyash101/Layerloom-PMTiles' }}
+        run: |
+          python pipeline/sync_bharatlas_pmtiles.py --limit "${{ github.event.inputs.limit || '0' }}"
+
+      - name: Commit updated catalog if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet frontend/src/services/pmtilesCatalog.json; then
+            git add frontend/src/services/pmtilesCatalog.json
+            git commit -m "chore(catalog): sync new Bharat Atlas PMTiles layers"
+            git push
+          else
+            echo "No new layers to commit."
+          fi

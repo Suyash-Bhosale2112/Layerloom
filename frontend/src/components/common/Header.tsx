@@ -1,10 +1,11 @@
 import React from 'react';
-import { Compass, Search, UploadCloud, TrainFront } from 'lucide-react';
+import { Compass, Search, UploadCloud, TrainFront, Layers } from 'lucide-react';
 import { TrafficBadge } from './TrafficBadge';
 
 interface HeaderProps {
-  activeView: 'catalog' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit';
+  activeView: 'catalog' | 'layers' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit';
   onNavigateHome: () => void;
+  onNavigateLayers: () => void;
   onNavigateConverter: () => void;
   onNavigateImagery: () => void;
   onNavigateContribute: () => void;
@@ -16,6 +17,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeView,
   onNavigateHome,
+  onNavigateLayers,
   onNavigateConverter,
   onNavigateImagery,
   onNavigateContribute,
@@ -65,6 +67,14 @@ export const Header: React.FC<HeaderProps> = ({
         className={`nav-link ${activeView === 'catalog' || activeView === 'map' ? 'active' : ''}`}
       >
         Explore
+      </button>
+      <button
+        type="button"
+        onClick={onNavigateLayers}
+        className={`nav-link flex items-center gap-1.5 ${activeView === 'layers' ? 'active' : ''}`}
+      >
+        <Layers className="h-3.5 w-3.5" />
+        <span>Layers</span>
       </button>
       <button
         type="button"

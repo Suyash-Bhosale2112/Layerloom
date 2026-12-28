@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080d14" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.cartocdn.com https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://huggingface.co https://*.hf.co https://bharatlas.com https://data.bharatlas.com https://*.cartocdn.com https://server.arcgisonline.com https://vitals.vercel-insights.com; worker-src 'self' blob:;"
+    />
     <meta name="description" content="Explore India's public geospatial data layers with Layerloom." />
     <title>Layerloom | India Geospatial Data Explorer</title>
     <!-- Preconnect to tile & basemap CDNs to reduce initial latency -->
