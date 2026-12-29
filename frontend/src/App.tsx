@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
+import { ReferencesFooter } from './components/layout/ReferencesFooter';
 import { Header } from './components/common/Header';
 import { CategorySidebar } from './components/catalog/CategorySidebar';
 import { LayerTable } from './components/catalog/LayerTable';
@@ -130,6 +131,7 @@ export default function App() {
           </Suspense>
         )}
       </main>
+      {activeView !== 'map' && <ReferencesFooter />}
       <Analytics />
     </div>
   );

@@ -21,6 +21,10 @@ import { getPmtilesUrl } from '../../services/catalog';
 import { LayerDetailDrawer } from './LayerDetailDrawer';
 import { INDIA_BBOX, SelectedBoundary } from '../../services/indiaBoundaries';
 import { exportGeoJSONAsFormat, VectorFormat } from '../../services/vectorConverter';
+import {
+  clipGeometryToBoundary,
+  MultiPolygonCoords
+} from '../../services/geometryClipper';
 
 interface MapViewProps {
   layer: PMTileLayerItem;
@@ -229,6 +233,33 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
       map?.getLayer(id)
     );
 
+    // Extract the exact boundary polygon(s) from the rendered boundary highlight layer
+    const boundaryFeatures =
+      map && map.getLayer('boundary-highlight-fill')
+        ? map.queryRenderedFeatures(undefined, {
+            layers: ['boundary-highlight-fill']
+          })
+        : [];
+
+    const boundaryMultiPoly: MultiPolygonCoords = [];
+    for (const bf of boundaryFeatures) {
+      if (!bf.geometry) continue;
+      if (bf.geometry.type === 'Polygon') {
+        boundaryMultiPoly.push(bf.geometry.coordinates as any);
+      } else if (bf.geometry.type === 'MultiPolygon') {
+        boundaryMultiPoly.push(...(bf.geometry.coordinates as any));
+      }
+    }
+
+    if (boundaryMultiPoly.length === 0) {
+      window.alert(
+        `Boundary geometry for ${
+          selectedBoundary.subDistrict || selectedBoundary.district
+        } is still loading. Please wait a moment for the cyan boundary highlight to appear, then export again.`
+      );
+      return;
+    }
+
     const [minLng, minLat, maxLng, maxLat] = selectedBoundary.bbox;
 
     const pointInBbox = (lng: number, lat: number) =>
@@ -268,7 +299,14 @@ export const MapView: React.FC<MapViewProps> = ({ layer, onBack, allLayers }) =>
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
-      });
+      })
+      .map((f) => {
+        const clippedGeom = clipGeometryToBoundary(f.geometry, boundaryMultiPoly);
+        return clippedGeom
+          ? { ...f, geometry: clippedGeom }
+          : null;
+      })
+      .filter((f): f is NonNullable<typeof f> => f !== null);
 
     // Group tile-clipped polygon/line fragments that share identical properties
     // so they export as unified MultiPolygon/MultiLineString features instead of square tile boxes
