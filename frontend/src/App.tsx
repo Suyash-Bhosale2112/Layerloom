@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { ReferencesFooter } from './components/layout/ReferencesFooter';
 import { Header } from './components/common/Header';
@@ -35,11 +35,33 @@ const LayersSectionView = lazy(() =>
     default: module.LayersSectionView
   }))
 );
+const AboutView = lazy(() =>
+  import('./components/about/AboutView').then((module) => ({
+    default: module.AboutView
+  }))
+);
+
+export type UITheme = 'midnight-cyan' | 'emerald-earth' | 'solar-amber' | 'nebula-violet';
+const UI_THEMES: UITheme[] = ['midnight-cyan', 'emerald-earth', 'solar-amber', 'nebula-violet'];
 
 export default function App() {
   const [activeView, setActiveView] = useState<
-    'catalog' | 'layers' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit'
+    'catalog' | 'layers' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit' | 'about'
   >('catalog');
+  const [uiTheme, setUiTheme] = useState<UITheme>('midnight-cyan');
+  const [autoTheme, setAutoTheme] = useState(true);
+
+  useEffect(() => {
+    if (!autoTheme) return;
+    const timer = window.setInterval(() => {
+      setUiTheme((prev) => UI_THEMES[(UI_THEMES.indexOf(prev) + 1) % UI_THEMES.length]);
+    }, 45000);
+    return () => window.clearInterval(timer);
+  }, [autoTheme]);
+
+  const handleCycleTheme = () => {
+    setUiTheme((prev) => UI_THEMES[(UI_THEMES.indexOf(prev) + 1) % UI_THEMES.length]);
+  };
   const [selectedCategory, setSelectedCategory] = useState<LayerCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeLayer, setActiveLayer] = useState<PMTileLayerItem>(
@@ -67,7 +89,10 @@ export default function App() {
   };
 
   return (
-    <div className="app-shell flex h-screen w-screen flex-col overflow-hidden text-slate-100">
+    <div
+      data-theme={uiTheme}
+      className="app-shell flex h-screen w-screen flex-col overflow-hidden text-slate-100"
+    >
       <Header
         activeView={activeView}
         onNavigateHome={() => setActiveView('catalog')}
@@ -76,6 +101,11 @@ export default function App() {
         onNavigateImagery={() => setActiveView('imagery')}
         onNavigateContribute={() => setActiveView('contribute')}
         onNavigateTransit={() => setActiveView('transit')}
+        onNavigateAbout={() => setActiveView('about')}
+        uiTheme={uiTheme}
+        autoTheme={autoTheme}
+        onCycleTheme={handleCycleTheme}
+        onToggleAutoTheme={() => setAutoTheme((prev) => !prev)}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
@@ -123,6 +153,10 @@ export default function App() {
         ) : activeView === 'transit' ? (
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading Transit Stack...</div>}>
             <TransitStackView />
+          </Suspense>
+        ) : activeView === 'about' ? (
+          <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Loading About...</div>}>
+            <AboutView />
           </Suspense>
         ) : (
           <Suspense fallback={<div className="flex flex-1 items-center justify-center text-xs text-slate-400">Preparing map...</div>}>

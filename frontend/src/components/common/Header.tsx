@@ -1,15 +1,28 @@
 import React from 'react';
-import { Compass, Search, UploadCloud, TrainFront, Layers } from 'lucide-react';
+import { Compass, Search, UploadCloud, TrainFront, Layers, User, Palette, Sparkles } from 'lucide-react';
 import { TrafficBadge } from './TrafficBadge';
+import type { UITheme } from '../../App';
+
+const THEME_LABELS: Record<UITheme, string> = {
+  'midnight-cyan': 'Midnight',
+  'emerald-earth': 'Emerald',
+  'solar-amber': 'Solar',
+  'nebula-violet': 'Nebula'
+};
 
 interface HeaderProps {
-  activeView: 'catalog' | 'layers' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit';
+  activeView: 'catalog' | 'layers' | 'map' | 'converter' | 'imagery' | 'contribute' | 'transit' | 'about';
   onNavigateHome: () => void;
   onNavigateLayers: () => void;
   onNavigateConverter: () => void;
   onNavigateImagery: () => void;
   onNavigateContribute: () => void;
   onNavigateTransit: () => void;
+  onNavigateAbout: () => void;
+  uiTheme: UITheme;
+  autoTheme: boolean;
+  onCycleTheme: () => void;
+  onToggleAutoTheme: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
 }
@@ -22,6 +35,11 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateImagery,
   onNavigateContribute,
   onNavigateTransit,
+  onNavigateAbout,
+  uiTheme,
+  autoTheme,
+  onCycleTheme,
+  onToggleAutoTheme,
   searchQuery,
   onSearchChange
 }) => (
@@ -29,7 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
     <button
       type="button"
       onClick={onNavigateHome}
-      className="brand-lockup flex min-w-0 items-center gap-3 text-left"
+      className="brand-lockup flex shrink-0 items-center gap-3 text-left"
       aria-label="Layerloom home"
     >
       <span className="brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -46,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
     </button>
 
     {activeView === 'catalog' && (
-      <label className="catalog-search mx-5 flex w-full max-w-[390px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5">
+      <label className="catalog-search mx-3 hidden min-w-[180px] max-w-[300px] flex-1 items-center gap-2.5 rounded-xl border px-3.5 py-2 lg:flex">
         <Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
         <input
           type="search"
@@ -105,6 +123,33 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <TrainFront className="h-3.5 w-3.5" />
         <span>Transit Stack</span>
+      </button>
+      <button
+        type="button"
+        onClick={onNavigateAbout}
+        className={`nav-link flex items-center gap-1.5 ${activeView === 'about' ? 'active' : ''}`}
+      >
+        <User className="h-3.5 w-3.5" />
+        <span>About</span>
+      </button>
+      <div className="mx-1 h-4 w-px bg-white/10" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={onCycleTheme}
+        title="Switch UI theme"
+        className="nav-link flex items-center gap-1.5"
+      >
+        <Palette className="h-3.5 w-3.5" />
+        <span className="hidden xl:inline">{THEME_LABELS[uiTheme]}</span>
+      </button>
+      <button
+        type="button"
+        onClick={onToggleAutoTheme}
+        title={autoTheme ? 'Auto-cycle themes ON (45s)' : 'Auto-cycle themes OFF'}
+        className={`nav-link flex items-center gap-1 ${autoTheme ? 'active' : ''}`}
+      >
+        <Sparkles className="h-3 w-3" />
+        <span className="hidden xl:inline">Auto</span>
       </button>
     </nav>
   </header>
