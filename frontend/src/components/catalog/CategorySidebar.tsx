@@ -7,7 +7,10 @@ import {
   Sprout,
   Bus,
   GraduationCap,
-  MapPin
+  MapPin,
+  Zap,
+  Users,
+  Building2
 } from 'lucide-react';
 import { LayerCategory } from '../../types';
 
@@ -18,14 +21,19 @@ interface CategorySidebarProps {
   totalCount: number;
 }
 
-const CATEGORY_ICONS: Record<string, React.ReactNode> = {
-  Boundaries: <MapPin className="h-4 w-4" />,
-  Environment: <Trees className="h-4 w-4" />,
-  Water: <Droplet className="h-4 w-4" />,
-  'Agriculture & land use': <Sprout className="h-4 w-4" />,
-  'Transport & mobility': <Bus className="h-4 w-4" />,
-  'Health & education': <GraduationCap className="h-4 w-4" />
-};
+export function getCategoryIcon(categoryId: string, className = 'h-4 w-4'): React.ReactNode {
+  const key = categoryId.toLowerCase();
+  if (key.includes('boundar') || key.includes('admin')) return <MapPin className={className} />;
+  if (key.includes('env') || key.includes('forest')) return <Trees className={className} />;
+  if (key.includes('water') || key.includes('hydro')) return <Droplet className={className} />;
+  if (key.includes('agri')) return <Sprout className={className} />;
+  if (key.includes('transport') || key.includes('infra')) return <Bus className={className} />;
+  if (key.includes('health') || key.includes('edu')) return <GraduationCap className={className} />;
+  if (key.includes('energy') || key.includes('util')) return <Zap className={className} />;
+  if (key.includes('people') || key.includes('demo')) return <Users className={className} />;
+  if (key.includes('city') || key.includes('ward')) return <Building2 className={className} />;
+  return <Compass className={className} />;
+}
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({
   categories,
@@ -51,7 +59,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
       >
         <span className="flex items-center gap-3">
           <Layers className="h-4 w-4 text-cyan-300" />
-          <span>All datasets</span>
+          <span>All themes</span>
         </span>
         <span className="category-count">{totalCount}</span>
       </button>
@@ -66,7 +74,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
           className={`category-link w-auto shrink-0 lg:w-full ${selectedCategory === category.id ? 'selected' : ''}`}
         >
           <span className="flex min-w-0 items-center gap-3">
-            <span className="category-icon">{CATEGORY_ICONS[category.id] || <Compass className="h-4 w-4" />}</span>
+            <span className="category-icon">{getCategoryIcon(category.id)}</span>
             <span className="truncate">{category.label}</span>
           </span>
           <span className="category-count">{category.count}</span>

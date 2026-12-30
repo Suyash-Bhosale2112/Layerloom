@@ -269,8 +269,13 @@ export const PMTILES_BASE_URL =
   import.meta.env.VITE_PMTILES_BASE_URL ||
   'https://huggingface.co/datasets/suyashbhosale/PMTiles/resolve/main';
 
-export function getPmtilesUrl(fileName: string): string {
-  return `${PMTILES_BASE_URL.replace(/\/+$/, '')}/${encodeURIComponent(fileName)}`;
+export function getPmtilesUrl(fileName: string, relativePath?: string): string {
+  const pathPart = (relativePath || fileName).replace(/^\/+/, '');
+  const encodedPath = pathPart
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  return `${PMTILES_BASE_URL.replace(/\/+$/, '')}/${encodedPath}`;
 }
 
 export const PMTILES_CATALOG: PMTileLayerItem[] = (rawCatalog as any[]).map(item => {
@@ -301,21 +306,23 @@ export const PMTILES_CATALOG: PMTileLayerItem[] = (rawCatalog as any[]).map(item
         ? `A map-ready layer for ${item.name}. A detailed dataset description is not available.`
         : item.description),
     downloads: {
-      pmtiles: getPmtilesUrl(item.fileName)
+      pmtiles: getPmtilesUrl(item.fileName, item.relativePath)
     }
   };
 });
 
-export const CATEGORIES: { id: PMTileLayerItem['category']; label: string; count: number }[] = [
-  { id: 'Boundaries', label: 'Boundaries', count: 0 },
-  { id: 'Environment', label: 'Environment', count: 0 },
-  { id: 'Water', label: 'Water', count: 0 },
-  { id: 'Agriculture & land use', label: 'Agriculture & land use', count: 0 },
-  { id: 'Transport & mobility', label: 'Transport & mobility', count: 0 },
-  { id: 'Health & education', label: 'Health & education', count: 0 }
-];
-
-// Compute exact category counts
-CATEGORIES.forEach(cat => {
-  cat.count = PMTILES_CATALOG.filter(layer => layer.category === cat.id).length;
+const categoryCounts = new Map<string, number>();
+PMTILES_CATALOG.forEach((layer) => {
+  const cat = layer.category || 'General';
+  categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
 });
+
+export const CATEGORIES: { id: PMTileLayerItem['category']; label: string; count: number }[] = Array.from(
+  categoryCounts.entries()
+)
+  .map(([id, count]) => ({
+    id,
+    label: id,
+    count
+  }))
+  .sort((a, b) => b.count - a.count);

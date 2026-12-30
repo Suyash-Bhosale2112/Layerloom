@@ -91,9 +91,12 @@ export default function App() {
             />
             <LayerTable
               layers={filteredLayers}
+              categories={CATEGORIES}
+              onSelectCategory={setSelectedCategory}
               onSelectLayer={handleSelectLayer}
               activeCategory={selectedCategory}
               totalCount={PMTILES_CATALOG.length}
+              searchQuery={searchQuery}
             />
           </>
         ) : activeView === 'layers' ? (

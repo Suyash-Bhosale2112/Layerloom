@@ -1,10 +1,4 @@
-export type LayerCategory =
-  | 'Boundaries'
-  | 'Environment'
-  | 'Water'
-  | 'Agriculture & land use'
-  | 'Transport & mobility'
-  | 'Health & education';
+export type LayerCategory = string;
 
 export interface PMTileLayerItem {
   id: string;
