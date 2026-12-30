@@ -269,8 +269,8 @@ export const PMTILES_BASE_URL =
   import.meta.env.VITE_PMTILES_BASE_URL ||
   'https://huggingface.co/datasets/suyashbhosale/PMTiles/resolve/main';
 
-export function getPmtilesUrl(fileName: string, relativePath?: string): string {
-  const pathPart = (relativePath || fileName).replace(/^\/+/, '');
+export function getPmtilesUrl(fileName: string, relativePath?: string, useRelativePath = false): string {
+  const pathPart = (useRelativePath && relativePath ? relativePath : fileName).replace(/^\/+/, '');
   const encodedPath = pathPart
     .split('/')
     .map((segment) => encodeURIComponent(segment))
@@ -306,7 +306,7 @@ export const PMTILES_CATALOG: PMTileLayerItem[] = (rawCatalog as any[]).map(item
         ? `A map-ready layer for ${item.name}. A detailed dataset description is not available.`
         : item.description),
     downloads: {
-      pmtiles: getPmtilesUrl(item.fileName, item.relativePath)
+      pmtiles: getPmtilesUrl(item.fileName, item.relativePath, item.source === 'bharatlas')
     }
   };
 });
