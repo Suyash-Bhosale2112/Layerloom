@@ -97,15 +97,16 @@ const layerIdsFor = (id: string) => {
 };
 
 const colorForCategory = (category: PMTileLayerItem['category']) => {
-  const colors: Record<PMTileLayerItem['category'], string> = {
-    Boundaries: '#fb923c',
-    Environment: '#4ade80',
-    Water: '#38bdf8',
-    'Agriculture & land use': '#a3e635',
-    'Transport & mobility': '#fbbf24',
-    'Health & education': '#fb7185'
-  };
-  return colors[category];
+  const key = (category || '').toLowerCase();
+  if (key.includes('boundar') || key.includes('admin')) return '#fb923c';
+  if (key.includes('env') || key.includes('forest')) return '#4ade80';
+  if (key.includes('water') || key.includes('hydro')) return '#38bdf8';
+  if (key.includes('agri')) return '#a3e635';
+  if (key.includes('transport') || key.includes('infra')) return '#fbbf24';
+  if (key.includes('health') || key.includes('edu') || key.includes('people') || key.includes('demo')) return '#fb7185';
+  if (key.includes('energy') || key.includes('util')) return '#c084fc';
+  if (key.includes('city') || key.includes('ward')) return '#2dd4bf';
+  return '#38bdf8';
 };
 
 const collectCoordinates = (value: unknown, result: [number, number][] = []) => {
